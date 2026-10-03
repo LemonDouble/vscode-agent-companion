@@ -2,7 +2,7 @@
 	"name": "vscode-agent-companion",
 	"displayName": "Agent Companion",
 	"description": "Claude Code/Codex 멀티 프로젝트 워크플로우를 위한 VS Code 도우미 확장",
-	"version": "1.0.2",
+	"version": "1.1.0",
 	"publisher": "lemondouble",
 	"license": "MIT",
 	"repository": {
@@ -54,6 +54,11 @@
 					"type": "boolean",
 					"default": true,
 					"description": "활성 터미널 안에서 cd로 폴더를 옮길 때도 탐색기가 따라 이동"
+				},
+				"agentCompanion.explorerSync.collapseOthers": {
+					"type": "boolean",
+					"default": true,
+					"description": "탐색기가 터미널 폴더로 이동할 때 다른 폴더는 모두 접기"
 				},
 				"agentCompanion.stopNotification.enabled": {
 					"type": "boolean",

@@ -44,6 +44,9 @@ async function revealCwd(terminal) {
 	}
 	lastRevealedPath = cwd.toString();
 	try {
+		if (config().get('explorerSync.collapseOthers', true)) {
+			await vscode.commands.executeCommand('workbench.files.action.collapseExplorerFolders');
+		}
 		await vscode.commands.executeCommand('revealInExplorer', cwd);
 		// revealInExplorer는 폴더를 펼치지 않고, 포커스를 탐색기로 가져간다
 		await vscode.commands.executeCommand('list.expand');
