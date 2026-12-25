@@ -2,9 +2,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-// 훅은 에이전트가 sh -c로 실행하므로 $PPID가 에이전트 PID다 (같은 폴더의 세션 구분용)
+// 도구 실행 결과가 수 MB일 수 있어 확장이 읽는 필드만 저장한다
+const EVENT_FIELDS = 'cwd, hook_event_name, turn_id, transcript_path';
+
+// 훅은 에이전트가 sh -c로 실행하므로 $PPID가 에이전트 PID다 (같은 폴더의 세션 구분용).
+// jq가 없으면 원본을 그대로 저장한다
 const eventsCommand = (eventsDir) =>
-	`d="${eventsDir}"; mkdir -p "$d"; find "$d" -maxdepth 1 -type f -mmin +60 -delete 2>/dev/null; f="$d/$(date +%s%N)-$$-$PPID"; cat > "$f.tmp" && mv "$f.tmp" "$f.json"`;
+	`d="${eventsDir}"; mkdir -p "$d"; find "$d" -maxdepth 1 -type f -mmin +60 -delete 2>/dev/null; f="$d/$(date +%s%N)-$$-$PPID"; { jq -c '{${EVENT_FIELDS}}' 2>/dev/null || cat; } > "$f.tmp" && mv "$f.tmp" "$f.json"`;
 
 // 이 문자열을 포함한 훅 항목을 이 확장이 관리하는 항목으로 본다 (수동 설치한 훅 포함)
 const COMPANION_MARKER = '/companion-events';
@@ -19,6 +23,8 @@ const HOOK_TARGETS = [
 		file: path.join(os.homedir(), '.claude', 'settings.json'),
 		specs: [
 			{ event: 'Stop', command: CLAUDE_EVENTS },
+			{ event: 'StopFailure', command: CLAUDE_EVENTS },
+			{ event: 'Interrupt', command: CLAUDE_EVENTS },
 			{ event: 'Notification', matcher: 'permission_prompt', command: CLAUDE_EVENTS },
 			{ event: 'UserPromptSubmit', command: CLAUDE_EVENTS },
 			{ event: 'PostToolUse', command: CLAUDE_EVENTS }
@@ -32,6 +38,7 @@ const HOOK_TARGETS = [
 		requiresTrust: true,
 		specs: [
 			{ event: 'Stop', command: CODEX_EVENTS },
+			{ event: 'Interrupt', command: CODEX_EVENTS },
 			{ event: 'PermissionRequest', command: CODEX_EVENTS },
 			{ event: 'UserPromptSubmit', command: CODEX_EVENTS },
 			{ event: 'PostToolUse', command: CODEX_EVENTS }
@@ -43,14 +50,22 @@ function installedTargets() {
 	return HOOK_TARGETS.filter((target) => fs.existsSync(target.configDir));
 }
 
+function isCompanionHook(hook) {
+	return !!hook && typeof hook.command === 'string' && hook.command.includes(COMPANION_MARKER);
+}
+
 function isCompanionEntry(entry) {
-	return (
-		!!entry &&
-		Array.isArray(entry.hooks) &&
-		entry.hooks.some(
-			(hook) => hook && typeof hook.command === 'string' && hook.command.includes(COMPANION_MARKER)
-		)
-	);
+	return !!entry && Array.isArray(entry.hooks) && entry.hooks.some(isCompanionHook);
+}
+
+function removeCompanionHooks(entries) {
+	return entries.flatMap((entry) => {
+		if (!isCompanionEntry(entry)) {
+			return [entry];
+		}
+		const userHooks = entry.hooks.filter((hook) => !isCompanionHook(hook));
+		return userHooks.length > 0 ? [{ ...entry, hooks: userHooks }] : [];
+	});
 }
 
 function specEntry(spec) {
@@ -112,7 +127,7 @@ function mergeCompanionHooks(settings, specs) {
 		if (ours.length === 1 && entryMatchesSpec(ours[0], spec)) {
 			continue;
 		}
-		const rest = entries.filter((entry) => !isCompanionEntry(entry));
+		const rest = removeCompanionHooks(entries);
 		rest.splice(Math.min(firstIndex, rest.length), 0, specEntry(spec));
 		hooks[spec.event] = rest;
 		updated.push(spec.event);

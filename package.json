@@ -2,7 +2,7 @@
 	"name": "vscode-agent-companion",
 	"displayName": "Agent Companion",
 	"description": "Claude Code/Codex 멀티 프로젝트 워크플로우를 위한 VS Code 도우미 확장",
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"publisher": "lemondouble",
 	"license": "MIT",
 	"repository": {
@@ -63,7 +63,7 @@
 				"agentCompanion.stopNotification.enabled": {
 					"type": "boolean",
 					"default": true,
-					"description": "Claude Code/Codex 응답 완료 시 알림 표시 (훅 설치 필요 — README 참고)"
+					"description": "Claude Code/Codex 응답이 완료되거나 Claude Code가 오류로 중단됐을 때 알림 표시 (훅 설치 필요 — README 참고)"
 				},
 				"agentCompanion.permissionNotification.enabled": {
 					"type": "boolean",

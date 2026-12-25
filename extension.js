@@ -74,7 +74,9 @@ const EVENT_STATES = {
 	// Claude의 permission_prompt. 승인뿐 아니라 선택지 질문에도 발화한다 (2.1.212 실측)
 	Notification: 'waiting',
 	PermissionRequest: 'waiting', // Codex
-	Stop: 'done'
+	Stop: 'done',
+	StopFailure: 'done', // Claude의 API 오류. Codex에는 해당하는 훅이 없다
+	Interrupt: 'done'
 };
 
 // 중복 판정을 "토스트가 떠 있는지"로 하면 안 된다 — 버튼이 있는 토스트는
@@ -272,14 +274,18 @@ async function handleCompanionEvent(agent, file, notify = true) {
 	}
 	const pid = agentPidFromEventFilename(agent, file);
 	setAgentState(agent, event.cwd, state, pid);
-	if (!notify) {
+	const interruptedByUser = event.hook_event_name === 'Interrupt';
+	if (!notify || interruptedByUser) {
 		return;
 	}
 
 	const title = `(${agent.label}) ${path.basename(event.cwd)}`;
 	let message;
 	if (state === 'done' && config().get('stopNotification.enabled', true)) {
-		message = `✅ ${title} — 응답 완료`;
+		message =
+			event.hook_event_name === 'StopFailure'
+				? `⚠️ ${title} — 오류로 중단되었습니다`
+				: `✅ ${title} — 응답 완료`;
 	} else if (state === 'waiting' && config().get('permissionNotification.enabled', true)) {
 		message = `⏸️ ${title} — 입력을 기다립니다`;
 	}

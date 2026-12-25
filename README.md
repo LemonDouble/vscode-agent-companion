@@ -45,4 +45,5 @@ WSL에서는 WSL에 연결된 VS Code 창에서 설치합니다.
 
 - VS Code 1.93 이상과 터미널 셸 통합이 필요합니다.
 - 세션 구분과 종료 감지, 터미널 연결에 `/proc`을 사용하므로 Linux 또는 WSL이 필요합니다.
-- Claude Code 또는 Codex CLI가 필요합니다.
+- Claude Code 또는 Codex CLI가 필요합니다. 응답 중단을 상태에 반영하려면 Claude Code 2.1.335 이상 또는 Codex 0.150.0 이상이 필요합니다.
+- [jq](https://jqlang.org/) 설치를 권장합니다. 없으면 이벤트 파일에 도구 실행 결과까지 저장되어 디스크를 많이 사용할 수 있습니다.
